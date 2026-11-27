@@ -8,7 +8,7 @@ import threading
 import urllib.request
 from playwright.sync_api import sync_playwright
 
-FLOW_URL = "https://flow.google.com/"
+FLOW_URL = "https://flow.google.com/project/be2ef2be-5c70-41e1-8c58-af81fd7451f3"
 SYNC_URL = os.environ.get("SYNC_URL", "https://all-creator.bio.co.ua/flow/sync_cookies.php")
 SYNC_SECRET = os.environ.get("SYNC_SECRET", "FLOW_ULTRA_AUTO_SYNC_2026_SECRET_KEY")
 
@@ -151,20 +151,29 @@ def main():
         elif same_site not in ("Strict", "Lax", "None"):
             same_site = "Lax"
 
-        is_host_only = c.get("hostOnly") or c.get("name") in ("OSID", "__Secure-OSID")
-        domain = "flow.google.com" if is_host_only else c.get("domain", ".google.com")
-        if not is_host_only and not domain.startswith("."):
-            domain = "." + domain
-
-        entry = {
-            "name": c.get("name"),
-            "value": c.get("value"),
-            "domain": domain,
-            "path": c.get("path", "/"),
-            "secure": bool(c.get("secure", True)),
-            "httpOnly": bool(c.get("httpOnly", False)),
-            "sameSite": same_site
-        }
+        is_host_only = c.get("hostOnly") or c.get("name") in ("OSID", "__Secure-OSID") or c.get("name", "").startswith("__Host-")
+        if is_host_only:
+            entry = {
+                "name": c.get("name"),
+                "value": c.get("value"),
+                "url": "https://flow.google.com/",
+                "secure": True,
+                "httpOnly": bool(c.get("httpOnly", False)),
+                "sameSite": same_site
+            }
+        else:
+            domain = c.get("domain", ".google.com")
+            if not domain.startswith("."):
+                domain = "." + domain
+            entry = {
+                "name": c.get("name"),
+                "value": c.get("value"),
+                "domain": domain,
+                "path": c.get("path", "/"),
+                "secure": bool(c.get("secure", True)),
+                "httpOnly": bool(c.get("httpOnly", False)),
+                "sameSite": same_site
+            }
         pw_cookies.append(entry)
 
     with sync_playwright() as p:
