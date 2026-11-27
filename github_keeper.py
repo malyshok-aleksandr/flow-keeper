@@ -151,12 +151,26 @@ def main():
         elif same_site not in ("Strict", "Lax", "None"):
             same_site = "Lax"
 
-        is_host_only = c.get("hostOnly") or c.get("name") in ("OSID", "__Secure-OSID") or c.get("name", "").startswith("__Host-")
+        cname = c.get("name", "")
+        cdom = (c.get("domain") or "").lower()
+        if cname in ("OSID", "__Secure-OSID") and "flow.google.com" not in cdom and "labs.google" not in cdom:
+            continue
+
+        is_host_only = c.get("hostOnly") or cname in ("OSID", "__Secure-OSID") or cname.startswith("__Host-")
         if is_host_only:
+            if cname.startswith("__Host-"):
+                target_url = "https://accounts.google.com/"
+            elif "flow.google.com" in cdom:
+                target_url = "https://flow.google.com/"
+            elif cdom:
+                target_url = f"https://{cdom.lstrip('.')}/"
+            else:
+                target_url = "https://flow.google.com/"
+
             entry = {
-                "name": c.get("name"),
+                "name": cname,
                 "value": c.get("value"),
-                "url": "https://flow.google.com/",
+                "url": target_url,
                 "secure": True,
                 "httpOnly": bool(c.get("httpOnly", False)),
                 "sameSite": same_site
@@ -166,7 +180,7 @@ def main():
             if not domain.startswith("."):
                 domain = "." + domain
             entry = {
-                "name": c.get("name"),
+                "name": cname,
                 "value": c.get("value"),
                 "domain": domain,
                 "path": c.get("path", "/"),
